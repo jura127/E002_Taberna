@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+</head>
+
+<body>
+
+	<!-- Fragmento: Cabecera -->
+	<!-- Fragmento: Cabecera -->
+	<header th:fragment="cabecera" class="cabecera-principal">
+		<div class="contenedor-cabecera">
+			<h1>
+				<a th:href="@{/productos}" class="enlace-logo-cabecera">
+		
+					<span>La Taberna</span>
+				</a>
+			</h1>
+		</div>
+	</header>
+
+	<!-- Fragmento: Menú de navegación -->
+	<nav th:fragment="menu" class="menu-navegacion">
+		<div class="contenedor-menu">
+			<ul class="lista-menu">
+				<li><a th:href="@{/productos}" th:classappend="${seccion == null ? 'activo' : ''}">Gestión productos</a>
+				</li>
+				<li><a th:href="@{/tpv}" th:classappend="${seccion == 'TPV' ? 'activo' : ''}">TPV</a></li>
+				<li><a th:href="@{/historico}"
+						th:classappend="${seccion == 'Histórico de ventas' ? 'activo' : ''}">Histórico de ventas</a>
+				</li>
+				<li><a th:href="@{/copia-seguridad}"
+						th:classappend="${seccion == 'Copia de seguridad' ? 'activo' : ''}">Copia de seguridad</a></li>
+			</ul>
+		</div>
+	</nav>
+
+	<!-- Fragmento: Tarjeta de producto estándar TPV -->
+	<div th:fragment="tarjetaProductoTpv(prod)" class="tarjeta-producto-tpv">
+		<div class="tpv-foto-contenedor">
+			<img th:if="${prod != null and prod.foto != null and !#strings.isEmpty(prod.foto)}"
+				th:src="@{'/img/' + ${prod.foto}}" alt="Foto" class="tpv-foto">
+			<span th:unless="${prod != null and prod.foto != null and !#strings.isEmpty(prod.foto)}"
+				class="tpv-sin-foto">🍽️</span>
+		</div>
+
+		<div class="tpv-info-prod">
+			<h4 th:text="${prod != null ? prod.nombre : ''}">Nombre Producto</h4>
+			<p class="tpv-precio"
+				th:text="${prod != null ? #numbers.formatDecimal(prod.precioConIva, 1, 2) + ' € (con IVA)' : '0.00 €'}">
+				0.00 €</p>
+		</div>
+
+		<form th:action="@{/tpv/agregar}" method="post" class="tpv-form-agregar">
+			<input type="hidden" name="productoId" th:value="${prod != null ? prod.id : ''}">
+			<input type="hidden" name="categoriaId" th:value="${categoriaSeleccionadaId}">
+			<input type="number" name="cantidad" value="1" min="1" max="99" class="tpv-input-cant">
+			<button type="submit" class="boton-guardar btn-tpv-anadir">Añadir</button>
+		</form>
+	</div>
+
+	<!-- Fragmento: Pie de página -->
+	<footer th:fragment="pie" class="pie-pagina">
+		<div class="contenedor-pie">
+			<p>© La Taberna - Sistema de Gestión</p>
+		</div>
+	</footer>
+
+</body>
+
+</html>

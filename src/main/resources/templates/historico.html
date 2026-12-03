@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico de Ventas - La Taberna</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    
+    <header th:replace="~{includes/plantilla :: cabecera}"></header>
+    <nav th:replace="~{includes/plantilla :: menu}"></nav>
+
+    <main class="contenedor">
+
+        
+        <div th:if="${f_mensaje}" class="alerta">
+            <span th:text="${f_mensaje}">Mensaje</span>
+        </div>
+
+        <div class="cabecera-seccion-historico">
+            <h2>Histórico de Ventas</h2>
+            <a th:href="@{/tpv}" class="boton-guardar" style="text-decoration: none; display: inline-block;">+ Ir al TPV</a>
+        </div>
+
+        
+        <section th:if="${#lists.isEmpty(listaTickets)}" class="tarjeta" style="text-align: center; padding: 40px;">
+            <p class="texto-atenuado" style="font-size: 1.1rem;">No hay tickets registrados en el histórico.</p>
+            <p class="texto-atenuado">Cobra consumiciones desde el TPV para ver los tickets generados aquí.</p>
+        </section>
+
+        
+        <div th:unless="${#lists.isEmpty(listaTickets)}" class="rejilla-tickets-termicos">
+
+            
+            <article th:each="t : ${listaTickets}" class="ticket-recibo-papel">
+                
+               
+                <div class="corte-papel-superior"></div>
+
+               
+                <header class="ticket-header-recibo">
+					<class="logo-ticket-container">
+
+					
+                    <h3 class="nombre-taberna-recibo">La Taberna</h3>
+                    <p class="datos-fiscales-recibo">
+                        CAFETERÍA RESTAURANTE<br>
+                        LA TABERNA S.L.<br>
+                        AVDA. PRINCIPAL, 10<br>
+                        NIF: B-12345678<br>
+                        TELÉFONO: 944 123 456
+                    </p>
+
+                    <div class="ticket-info-linea">
+                        <span th:text="${#temporals.format(t.fecha, 'dd/MM/yyyy')} + ' ' + ${#temporals.format(t.hora, 'HH:mm')}">17/03/2026 13:33</span>
+                        <strong th:text="'Ticket #' + ${t.id}">Ticket #1</strong>
+                    </div>
+                </header>
+
+                <hr class="linea-guiones-recibo">
+
+            
+                <table class="tabla-lineas-recibo">
+                    <thead>
+                        <tr>
+                            <th class="col-c">C.</th>
+                            <th class="col-concepto">CONCEPTO</th>
+                            <th class="col-precio">P. SIN IVA</th>
+                            <th class="col-importe">TOTAL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="linea : ${t.listaLineas}">
+                            <td class="col-c" th:text="${linea.cantidad}">1</td>
+                            <td class="col-concepto">
+                                <span th:text="${linea.productoFK.nombre}">TERCIO</span>
+                                <small class="recibo-pct-iva" th:if="${linea.productoFK.ivaFK != null}" 
+                                       th:text="'(' + ${linea.productoFK.ivaFK.porcentaje} + '%)'">(10%)</small>
+                            </td>
+                            <td class="col-precio" th:text="${#numbers.formatDecimal(linea.totalSinIva, 1, 2)}">1.30</td>
+                            <td class="col-importe" th:text="${#numbers.formatDecimal(linea.totalLinea, 1, 2)}">1.30</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <hr class="linea-guiones-recibo">
+
+                <!-- Desglose de Bases e IVA -->
+                <div class="bloque-desglose-recibo">
+                    <div class="fila-desglose-recibo">
+                        <span>Base imponible:</span>
+                        <span th:text="${#numbers.formatDecimal(t.totalBaseImponible, 1, 2) + ' €'}">15.27 €</span>
+                    </div>
+                    <div class="fila-desglose-recibo">
+                        <span>Cuota I.V.A.:</span>
+                        <span th:text="${#numbers.formatDecimal(t.totalCuotaIva, 1, 2) + ' €'}">1.53 €</span>
+                    </div>
+                </div>
+
+                <hr class="linea-doble-guiones-recibo">
+
+                <!-- Total general del ticket en grande -->
+                <div class="bloque-total-recibo">
+                    <span>Total:</span>
+                    <strong th:text="${#numbers.formatDecimal(t.totalTicket, 1, 2) + ' €'}">16.80 €</strong>
+                </div>
+
+                
+                <footer class="ticket-pie-recibo">
+                    <p>Le atendió: Unai</p>
+                    <p class="despedida-recibo">MUCHAS GRACIAS Y HASTA PRONTO</p>
+                    
+                    
+                    <div class="acciones-recibo-ocultas">
+                        <a th:href="@{'/historico/borrar/' + ${t.id}}" 
+                           class="btn-anular-recibo" 
+                           onclick="return confirm('¿Seguro que deseas anular y borrar este ticket de forma permanente?');">
+                           Anular Ticket
+                        </a>
+                    </div>
+                </footer>
+
+               
+                <div class="corte-papel-inferior"></div>
+
+            </article>
+
+        </div>
+
+    </main>
+
+    <footer th:replace="~{includes/plantilla :: pie}"></footer>
+
+</body>
+</html>

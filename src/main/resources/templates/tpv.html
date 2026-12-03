@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TPV - La Taberna</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+    <header th:replace="~{includes/plantilla :: cabecera}"></header>
+    <nav th:replace="~{includes/plantilla :: menu}"></nav>
+
+    <main class="contenedor-tpv">
+
+        <div th:if="${f_mensaje}" class="alerta" style="margin: 0 0 20px 0;">
+            <span th:text="${f_mensaje}">Mensaje</span>
+        </div>
+
+        <div class="grid-tpv">
+            
+            <!-- COLUMNA IZQUIERDA: EL TICKET ACTUAL -->
+            <section class="tarjeta columna-ticket" style="display: flex; flex-direction: column; justify-content: space-between; height: 100%; min-height: 550px;">
+                <div>
+                    <h2><span style="font-size: 1.2rem; margin-right: 4px;">🧾</span> Ticket Actual</h2>
+
+                    <div th:if="${#lists.isEmpty(lineasTicket)}" style="text-align: center; padding: 60px 10px;" class="texto-atenuado">
+                        <p style="font-size: 1.1rem; font-weight: 600; color: #64748b; margin-bottom: 5px;">No hay productos seleccionados.</p>
+                        <small>Selecciona productos en el catálogo para añadirlos al ticket.</small>
+                    </div>
+
+                    <div th:unless="${#lists.isEmpty(lineasTicket)}" class="cuerpo-ticket">
+                        <ul class="lineas-ticket-lista" style="max-height: 240px; overflow-y: auto; padding-right: 4px;">
+                            <li th:each="elem : ${lineasTicket}" class="fila-ticket" style="padding: 10px 0;">
+                                <span class="info-linea" style="font-weight: 500; color: #1e293b;"
+                                      th:text="${elem.cantidad} + ' – ' + ${elem.producto.nombre} + ' (' + ${#numbers.formatDecimal(elem.precioConIva, 1, 2)} + ') = ' + ${#numbers.formatDecimal(elem.totalLinea, 1, 2)} + ' €'">
+                                    1 – Café con leche (1.90) = 1.90 €
+                                </span>
+                                <a th:href="@{'/tpv/eliminar/' + ${elem.producto.id} + '?categoriaId=' + ${categoriaSeleccionadaId}}" class="btn-quitar-linea" title="Quitar del ticket" style="text-decoration: none;">❌</a>
+                            </li>
+                        </ul>
+
+                        <hr class="separador-ticket">
+
+                        <div class="ticket-total-box" style="margin: 10px 0 15px 0; padding: 5px 0;">
+                            <span style="font-size: 1.1rem; color: #475569; font-weight: 600;">TOTAL:</span>
+                            <strong style="font-size: 1.7rem; color: #854d0e;" th:text="${#numbers.formatDecimal(totalTicket, 1, 2) + ' €'}">0.00 €</strong>
+                        </div>
+
+                        <div class="caja-desglose-iva" style="margin-bottom: 15px; background-color: #fafaf9;">
+                            <h4 style="color: #854d0e; font-weight: 700; border-bottom: 1px solid #e7e5e4; padding-bottom: 4px; margin-bottom: 8px;">Bases imponibles (IVA)</h4>
+                            <ul>
+                                <li th:each="d : ${listaDesgloses}" style="padding: 2px 0; color: #475569; font-weight: 500;">
+                                    <span th:text="'IVA ' + ${d.porcentajeIva} + '%:'">IVA 10%:</span>
+                                    <strong style="color: #1e293b;" th:text="${#numbers.formatDecimal(d.baseImponibleTotal, 1, 2) + ' € (sin IVA)'}">0.00 €</strong>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOTONERA INFERIOR DEL TICKET (SIMÉTRICA COMO TU FORMULARIO) -->
+                <div th:unless="${#lists.isEmpty(lineasTicket)}" class="acciones-ticket" style="display: flex; gap: 12px; width: 100%; margin-top: auto;">
+                    <a th:href="@{/tpv/cancelar(categoriaId=${categoriaSeleccionadaId})}" class="boton-limpiar" style="text-align: center; flex: 1; display: inline-flex; align-items: center; justify-content: center; height: 46px; margin: 0;">Cancelar</a>
+                    <form th:action="@{/tpv/guardar}" method="post" style="flex: 1.3; margin: 0; display: block;">
+                        <input type="hidden" name="categoriaId" th:value="${categoriaSeleccionadaId}">
+                        <button type="submit" class="boton-guardar" style="width: 100%; height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 0.95rem; font-weight: 700; box-shadow: 0 2px 4px rgba(133, 77, 14, 0.15);">Confirmar y Cobrar</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- COLUMNA DERECHA: REJILLA DE PRODUCTOS ARRIBA + BOTONERA DE CATEGORÍAS ABAJO -->
+            <section class="columna-catalogo-tpv">
+                
+                <!-- ZONA SUPERIOR: Rejilla homogénea de la categoría activa -->
+                <div class="tarjeta contenedor-rejilla-productos">
+                    <div th:if="${#lists.isEmpty(productosCategoriaActiva)}" class="texto-atenuado" style="text-align: center; padding: 80px 0; font-size: 1rem;">
+                        No hay productos registrados en esta categoría.
+                    </div>
+
+                    <div th:unless="${#lists.isEmpty(productosCategoriaActiva)}" class="grid-productos-tpv-fijo">
+                        <div th:each="prod : ${productosCategoriaActiva}">
+                            <div th:replace="~{includes/plantilla :: tarjetaProductoTpv(${prod})}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ZONA INFERIOR: Botonera táctil de categorías -->
+                <div class="botonera-categorias-inferior">
+                    <a th:each="cat : ${listaCategorias}" 
+                       th:href="@{/tpv(categoriaId=${cat.id})}" 
+                       th:text="${cat.nombre}"
+                       class="btn-categoria-tpv"
+                       th:classappend="${cat.id == categoriaSeleccionadaId} ? 'btn-categoria-activo' : ''">
+                       Bebidas
+                    </a>
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <footer th:replace="~{includes/plantilla :: pie}"></footer>
+
+</body>
+</html>

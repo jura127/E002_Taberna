@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${seccion} + ' - La Taberna'">En obras</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+    <header th:replace="~{includes/plantilla :: cabecera}"></header>
+    <nav th:replace="~{includes/plantilla :: menu}"></nav>
+
+    <main class="contenedor">
+        <section class="tarjeta" style="text-align: center; padding: 60px 20px;">
+            <div style="font-size: 5rem; margin-bottom: 20px;">🚚</div>
+            <h2 th:text="'Sección: ' + ${seccion}" style="border: none; margin-bottom: 10px;">Sección</h2>
+            <p class="texto-atenuado" style="font-size: 1.1rem;">Esta sección se encuentra actualmente en obras y estará disponible próximamente.</p>
+            <div style="margin-top: 30px;">
+                <a th:href="@{/productos}" class="boton-guardar" style="text-decoration: none; display: inline-block;">Volver a Gestión de productos</a>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{includes/plantilla :: pie}"></footer>
+
+</body>
+</html>

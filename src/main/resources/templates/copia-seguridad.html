@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Copia de seguridad - La Taberna</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+    <!-- Fragmentos comunes del proyecto -->
+    <header th:replace="~{includes/plantilla :: cabecera}"></header>
+    <nav th:replace="~{includes/plantilla :: menu}"></nav>
+
+    <main class="contenedor">
+
+        <!-- Mensajes Flash / Alertas del sistema -->
+        <div th:if="${f_mensaje}" class="alerta">
+            <span th:text="${f_mensaje}">Mensaje del sistema</span>
+        </div>
+
+        <div class="cabecera-seccion-historico">
+            <h2>🛡️ Copia de Seguridad</h2>
+        </div>
+
+        <!-- 1. Apartado para Realizar Copia de Seguridad -->
+        <section class="tarjeta">
+            <h2>📥 Generar Copia de Seguridad</h2>
+            <p class="texto-atenuado" style="margin-bottom: 20px;">
+                Haz clic en el botón inferior para empaquetar todas las tablas del sistema (productos, categorías, alérgenos, IVAs, tickets y líneas) en un archivo <strong>.ZIP</strong> descargable con los datos actuales.
+            </p>
+            <form th:action="@{/copia-seguridad/crear}" method="post">
+                <button type="submit" class="boton-guardar">Realizar Copia de Seguridad</button>
+            </form>
+        </section>
+
+        <!-- 2. Apartado para Restaurar Copia de Seguridad -->
+        <section class="tarjeta">
+            <h2>📤 Restaurar Copia de Seguridad</h2>
+            <p class="texto-atenuado" style="margin-bottom: 20px;">
+                Selecciona un archivo <strong>.ZIP</strong> de copia de seguridad generado previamente para restablecer los datos de la base de datos. <br>
+                <strong style="color: #b91c1c;">Atención: Se eliminarán todos los datos actuales de la base de datos antes de importar la copia.</strong>
+            </p>
+
+            <form th:action="@{/copia-seguridad/restaurar}" method="post" enctype="multipart/form-data">
+                <div class="campo" style="margin-bottom: 20px;">
+                    <label for="ficheroZip">Seleccionar archivo ZIP de backup:</label>
+                    <input type="file" id="ficheroZip" name="ficheroZip" accept=".zip" required style="padding: 10px;">
+                </div>
+                <button type="submit" class="boton-eliminar-seleccion">Restaurar Base de Datos</button>
+            </form>
+        </section>
+
+    </main>
+
+    <footer th:replace="~{includes/plantilla :: pie}"></footer>
+
+</body>
+</html>

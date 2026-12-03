@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Taberna - Gestión de Productos</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+
+<body>
+
+    <!-- Inclusión de fragmentos comunes -->
+    <header th:replace="~{includes/plantilla :: cabecera}"></header>
+    <nav th:replace="~{includes/plantilla :: menu}"></nav>
+
+    <main class="contenedor">
+
+        <!-- Mensaje flash -->
+        <div th:if="${f_mensaje}" class="alerta">
+            <span th:text="${f_mensaje}">Mensaje del sistema</span>
+        </div>
+
+        <!-- 1. BUSCADOR CON FILTROS COMBINADOS -->
+        <section class="tarjeta">
+            <h2>Buscar Productos</h2>
+            <form method="get" th:action="@{/productos}">
+                <div class="fila-formulario">
+                    <div class="campo flex-2">
+                        <label for="filtroNombre">Nombre</label>
+                        <input type="text" id="filtroNombre" name="nombre" th:value="${filtroNombre}" placeholder="Buscar por nombre...">
+                    </div>
+                    <div class="campo flex-1">
+                        <label for="filtroCategoria">Categoría</label>
+                        <select id="filtroCategoria" name="categoriaId">
+                            <option value="">Todas las categorías</option>
+                            <option th:each="cat : ${listaCategorias}" 
+                                    th:value="${cat.id}" 
+                                    th:text="${cat.nombre}" 
+                                    th:selected="${cat.id == filtroCategoriaId}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="campo flex-1">
+                        <label for="precioMin">Precio Mín (€)</label>
+                        <input type="number" step="0.01" id="precioMin" name="precioMin" th:value="${filtroPrecioMin}" placeholder="0.00">
+                    </div>
+                    <div class="campo flex-1">
+                        <label for="precioMax">Precio Máx (€)</label>
+                        <input type="number" step="0.01" id="precioMax" name="precioMax" th:value="${filtroPrecioMax}" placeholder="100.00">
+                    </div>
+                </div>
+                <div class="acciones-form" style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+                    <a th:href="@{/productos}" class="boton-borrar" style="text-decoration: none; padding: 8px 16px; border-radius: 4px; display: inline-block;">Limpiar</a>
+                    <input type="submit" value="Filtrar" class="boton-guardar">
+                </div>
+            </form>
+        </section>
+
+        <!-- 2. FORMULARIO DE ALTA / EDICIÓN -->
+        <section class="tarjeta">
+            <h2 th:text="${producto.id == null ? 'Nuevo Producto de Carta' : 'Modificar Producto de Carta'}">Nuevo Producto de Carta</h2>
+
+            <form method="post" th:action="@{/productos/guardar}" th:object="${producto}" enctype="multipart/form-data">
+                
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{foto}">
+
+                <div class="fila-formulario">
+                    <!-- Nombre -->
+                    <div class="campo flex-2">
+                        <label for="nombre">Nombre del producto *</label>
+                        <input type="text" id="nombre" th:field="*{nombre}" required maxlength="100" placeholder="Ej: Pintxo de Tortilla">
+                    </div>
+
+                    <!-- Categoría -->
+                    <div class="campo flex-1">
+                        <label for="categoria">Categoría *</label>
+                        <select id="categoria" th:field="*{categoriaFK.id}" required>
+                            <option value="" disabled selected>-- Selecciona categoría --</option>
+                            <option th:each="cat : ${listaCategorias}" th:value="${cat.id}" th:text="${cat.nombre}">Pintxos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="fila-formulario">
+                    <!-- Precio Base sin IVA -->
+                    <div class="campo flex-1">
+                        <label for="precio">Precio Base sin IVA (€) *</label>
+                        <input type="number" id="precio" th:field="*{precio}" required min="0" max="999.99" step="0.01" placeholder="2.50">
+                    </div>
+
+                    <!-- Tipo de IVA -->
+                    <div class="campo flex-1">
+                        <label for="ivaFK">Tipo de IVA *</label>
+                        <select id="ivaFK" th:field="*{ivaFK.id}" required>
+                            <option value="" disabled selected>-- Selecciona IVA --</option>
+                            <option th:each="iva : ${listaIvas}" th:value="${iva.id}" th:text="${iva.porcentaje + '%'}">10%</option>
+                        </select>
+                    </div>
+
+                    <!-- Subida de fichero de foto -->
+                    <div class="campo flex-2">
+                        <label for="ficheroFoto">Foto del Producto</label>
+                        <input type="file" id="ficheroFoto" name="ficheroFoto" accept="image/*">
+                        <div th:if="${producto.foto != null and !#strings.isEmpty(producto.foto)}" style="margin-top: 5px;">
+                            <small>Foto actual: </small>
+                            <img th:src="@{'/img/' + ${producto.foto}}" alt="Actual" style="max-height: 40px; vertical-align: middle; border-radius: 4px;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checkboxes de alérgenos -->
+                <div class="campo">
+                    <label>Alérgenos declarados</label>
+                    <div class="grupo-checks">
+                        <label class="check-item" th:each="ale : ${listaAlergenos}">
+                            <input type="checkbox" th:field="*{listaAlergenos}" th:value="${ale.id}">
+                            <span th:text="${ale.nombre}">Gluten</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="acciones-form">
+                    <input type="submit" th:value="${producto.id == null ? 'Añadir a la Carta' : 'Actualizar Producto'}" class="boton-guardar">
+                </div>
+            </form>
+        </section>
+
+        <!-- 3. TABLA CON BORRADO MÚLTIPLE -->
+        <section class="tarjeta">
+            <h2>Carta Actual</h2>
+
+            <form th:action="@{/productos/borrar-multiple}" method="post">
+                
+                <div class="barra-acciones-tabla">
+                    <button type="submit" class="boton-eliminar-seleccion" onclick="return confirm('¿Seguro que deseas eliminar los productos seleccionados?');">
+                        🗑️ Eliminar seleccionados
+                    </button>
+                </div>
+
+                <div class="tabla-contenedor">
+                    <table class="tabla-bar">
+                        <thead>
+                            <tr>
+                                <th class="col-checkbox">Sel.</th>
+                                <th>ID</th>
+                                <th>Foto</th>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th>P. Base</th>
+                                <th>IVA</th>
+                                <th>P. con IVA</th>
+                                <th>Alérgenos</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(listaProductos)}">
+                                <td colspan="10" style="text-align: center; padding: 20px;" class="texto-atenuado">No hay productos disponibles.</td>
+                            </tr>
+                            <tr th:each="elem : ${listaProductos}">
+                                <td class="col-checkbox">
+                                    <input type="checkbox" name="idsSeleccionados" th:value="${elem.id}">
+                                </td>
+                                <td th:text="${elem.id}">1</td>
+                                <td class="col-foto">
+                                    <img th:if="${elem.foto != null and !#strings.isEmpty(elem.foto)}" th:src="@{'/img/' + ${elem.foto}}" alt="Foto" class="miniatura">
+                                    <span th:unless="${elem.foto != null and !#strings.isEmpty(elem.foto)}" class="sin-foto">🍽️</span>
+                                </td>
+                                <td><strong th:text="${elem.nombre}">Pintxo</strong></td>
+                                <td th:text="${elem.categoriaFK != null ? elem.categoriaFK.nombre : '-'}">Pintxos</td>
+                                <td th:text="${#numbers.formatDecimal(elem.precio, 1, 2) + ' €'}">2.50 €</td>
+                                <td><span class="badge-iva" th:text="${(elem.ivaFK != null ? elem.ivaFK.porcentaje : 0) + '%'}">10%</span></td>
+                                <td><strong th:text="${#numbers.formatDecimal(elem.precioConIva, 1, 2) + ' €'}">2.75 €</strong></td>
+                                <td class="col-alergenos">
+                                    <span th:each="ale : ${elem.listaAlergenos}" class="alergeno" th:text="${ale.nombre}">Gluten</span>
+                                    <span th:if="${#lists.isEmpty(elem.listaAlergenos)}" class="texto-atenuado">Ninguno</span>
+                                </td>
+                                <td class="col-acciones">
+                                    <a th:href="@{'/productos/editar/' + ${elem.id}}" class="btn-editar">Editar</a>
+                                    <a th:href="@{'/productos/borrar/' + ${elem.id}}" class="btn-borrar" onclick="return confirm('¿Eliminar producto?')">Borrar</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+        </section>
+
+    </main>
+
+    <footer th:replace="~{includes/plantilla :: pie}"></footer>
+
+</body>
+</html>
